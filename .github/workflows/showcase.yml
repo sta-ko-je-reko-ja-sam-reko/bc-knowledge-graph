@@ -35,8 +35,8 @@ jobs:
           --page-title "Marko Trnavac - Business Central solution architect and AL developer"
           --description "Business Central solution architect and senior AL developer in Belgrade: CV, experience since 2012, and eight Business Central apps with their code and automated tests."
           --image https://graph.dmom.ai/og-image.png --skip features_without_tests --skip contract_coverage --hide-coverage
-      - name: Add the CV and the link preview image
-        run: cp showcase/Marko_Trnavac_CV.pdf showcase/og-image.png site/
+      - name: Add the CV, the photo and the link preview image
+        run: cp showcase/Marko_Trnavac_CV.pdf showcase/photo.jpg showcase/og-image.png site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
