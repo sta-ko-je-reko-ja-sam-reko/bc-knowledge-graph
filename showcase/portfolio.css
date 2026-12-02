@@ -3,7 +3,8 @@
    --text, --muted, --line, --accent, --ok); every class starts with pf- so the report's own styles stay untouched. */
 .pf-hero { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:40px; align-items:start; padding:8px 0 4px; }
 .pf-who { display:flex; gap:18px; align-items:center; margin-bottom:18px; }
-.pf-mono { flex:none; width:72px; height:72px; border-radius:50%; background:var(--text); color:var(--bg); display:grid; place-items:center; font-weight:700; font-size:26px; }
+.pf-mono { flex:none; width:72px; height:72px; border-radius:50%; background:var(--text); color:var(--bg); display:grid; place-items:center; font-weight:700; font-size:26px; position:relative; overflow:hidden; }
+.pf-mono img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; } /* the initials show if the photo fails */
 .pf-role { margin:0; color:var(--muted); font-size:16px; }
 .pf-hero h1 { font-size:clamp(38px,5.2vw,58px); line-height:1.05; letter-spacing:-0.02em; margin:0; }
 .pf-offer { font-size:clamp(18px,1.7vw,21px); line-height:1.45; margin:14px 0 22px; max-width:36em; }

@@ -34,9 +34,9 @@ jobs:
           --title "Business Central app graph" --source "public repositories on GitHub" --graph-url graph.json --intro showcase/intro.html --hero showcase/hero.html --prelude showcase/profile.html --css showcase/portfolio.css --extra-products showcase/products-extra.html
           --page-title "Marko Trnavac - Business Central solution architect and AL developer"
           --description "Business Central solution architect and senior AL developer in Belgrade: CV, experience since 2012, and eight Business Central apps with their code and automated tests."
-          --image https://graph.dmom.ai/og-image.png --skip features_without_tests --skip contract_coverage --hide-coverage
-      - name: Add the CV and the link preview image
-        run: cp showcase/Marko_Trnavac_CV.pdf showcase/og-image.png site/
+          --image https://graph.dmom.ai/og-image.png?v=2 --skip features_without_tests --skip contract_coverage --hide-coverage
+      - name: Add the CV, the photo and the link preview image
+        run: cp showcase/Marko_Trnavac_CV.pdf showcase/photo.jpg showcase/og-image.png site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
