@@ -78,3 +78,37 @@ def test_report_prelude_comes_before_the_products_and_leads_the_contents():
     assert page.index('id="about"') < page.index('id="products"')
     nav = page[page.index('<nav'):page.index('</nav>')]
     assert nav.index('href="#about"') < nav.index('href="#products"')
+
+
+def test_report_hero_opens_the_page_and_the_prelude_follows_it():
+    view = View(extract(FIXTURES / 'products.yaml')[0])
+    page = render(view, title='App graph', hero='<div class="pf-hero"><h1>A person</h1></div>',
+                  prelude='<section id="projects"><h2>Projects</h2></section>', css='.pf-hero{color:red}',
+                  page_title='A person - developer', description='CV and <apps>')
+    assert page.index('pf-hero') < page.index('id="projects"') < page.index('<header class="hero">')
+    assert '<h2 class="title">App graph</h2>' in page and '<h1>App graph</h1>' not in page  # one h1: the hero's
+    assert '<title>A person - developer</title>' in page and 'content="A person - developer"' in page
+    assert 'content="CV and &lt;apps&gt;"' in page and '.pf-hero{color:red}</style>' in page
+    nav = page[page.index('<nav'):page.index('</nav>')]
+    assert 'href="#projects"' not in nav  # the contents list only the graph under a hero
+    plain = render(view, title='App graph')
+    assert '<h1>App graph</h1>' in plain and '<title>App graph</title>' in plain
+    assert 'og:image' not in plain
+    shared = render(view, image='https://example.com/preview.png')
+    assert '<meta property="og:image" content="https://example.com/preview.png">' in shared
+    assert 'summary_large_image' in shared
+
+
+def test_report_fragments_take_figures_from_the_graph():
+    view = View(extract(FIXTURES / 'products.yaml')[0])
+    page = render(view, hero='<p>{{product:Alpha:objects}} objects, {{product:Alpha:tests}} tests, '
+                             '{{total:objects}} in all, {{found:id_collisions,field_collisions}} collisions, '
+                             'axis to {{today:year}}</p>')
+    assert '{{' not in page
+    assert '<p>5 objects, 2 tests, 8 in all, 2 collisions, axis to 20' in page  # Alpha's test app counts as Alpha's
+    try:
+        render(view, hero='<p>{{product:Gamma:objects}}</p>')
+    except ValueError as error:
+        assert 'Gamma' in str(error)
+    else:
+        raise AssertionError('an unknown product must fail the build')

@@ -47,7 +47,7 @@ details.more summary { margin-top:2px; font-size:12px; }
 td .chip { overflow-wrap:anywhere; }
 .hero { padding:8px 0 4px; }
 .eyebrow { text-transform:uppercase; letter-spacing:.08em; font-size:12px; font-weight:600; color:var(--accent); margin:0 0 6px; }
-.hero h1 { font-size:34px; line-height:1.15; margin:0 0 14px; letter-spacing:-0.02em; }
+.hero h1, .hero h2.title { font-size:34px; line-height:1.15; margin:0 0 14px; letter-spacing:-0.02em; }
 .lead { font-size:17px; line-height:1.6; max-width:820px; margin:0 0 18px; }
 .intro-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr)); gap:14px; margin:6px 0 18px; }
 .intro-grid > div { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; }
@@ -196,6 +196,10 @@ DEFAULT_INTRO = """<p class="lead">This page is built from the AL source of the 
 objects and events they touch, their features and tests, and the API contracts around them. It answers, for all of
 the apps at once, the questions that are hard to answer one repository at a time.</p>"""
 
+DEFAULT_DESCRIPTION = ('Business Central apps mapped from their AL source: install-together checks, shared standard '
+                       'objects and events, test coverage and API contracts.')
+
+
 def legend(any_found):
     found = ('<li><span class="badge warn">3 found</span> A check found something to fix or review; the rows below '
              'say what.</li>\n' if any_found else '')
@@ -287,6 +291,37 @@ def overlap_matrix(rows, owners):
         head, ''.join(body))
 
 
+PLACEHOLDER = re.compile(r'\{\{([a-z]+):([^}]*)\}\}')
+
+
+def fill(fragment, info, found, today):
+    """Replace the {{...}} placeholders of a hand-written fragment with figures from the graph, so they stay current.
+    {{total:<key>}} is a total (objects, testProcedures, ...); {{product:<name>:<objects|tests|features>}} is summed
+    over the product's apps; {{found:<question>[,<question>...]}} counts the rows those questions find; {{today:year}}
+    is the current year with its fraction, for placing things on a time axis. An unknown placeholder is an error, so a
+    renamed product cannot leave stale text on the page."""
+    if not fragment:
+        return fragment
+    products = {p['product']: p for p in info['products']}
+
+    def value(match):
+        kind, arg = match.groups()
+        if kind == 'total' and arg in info['totals']:
+            return f"{info['totals'][arg]:,}"
+        if kind == 'product':
+            name, _, key = arg.rpartition(':')
+            if name in products and key in ('objects', 'tests', 'features'):
+                return f"{sum(a[key] for a in products[name]['apps']):,}"
+        if kind == 'found':
+            counts = [found(q) for q in arg.split(',')]
+            if None not in counts:
+                return f'{sum(counts):,}'
+        if kind == 'today' and arg == 'year':
+            return '%.2f' % (today.year + (today.timetuple().tm_yday - 1) / 366)
+        raise ValueError('unknown placeholder %s in a page fragment' % match.group(0))
+    return PLACEHOLDER.sub(value, fragment)
+
+
 def titled_sections(fragment):
     """Contents entries for the <section id="..."><h2>Title</h2> parts of an HTML fragment."""
     return ['<li><a href="#%s">%s</a></li>' % (esc(section_id), heading)
@@ -294,12 +329,29 @@ def titled_sections(fragment):
 
 
 def render(view, title='Business Central knowledge graph', group_by='product', source=None, graph_url=None,
-           intro=None, outro=None, extra_products=None, skip=(), hide_coverage=False, prelude=None):
+           intro=None, outro=None, extra_products=None, skip=(), hide_coverage=False, prelude=None, hero=None,
+           css=None, page_title=None, description=None, image=None):
     """The whole page. `intro` is an HTML fragment shown under the title instead of the default lead; `outro` an
     HTML fragment shown as the last section (for example a call to action); `extra_products` HTML cards added after
     the product cards (for example a private product that is not in the graph); `skip` question ids to leave out; `hide_coverage` leaves test coverage off the product cards and totals; `prelude` HTML sections shown
-    right after the introduction, before the graph (for example a profile)."""
+    right after the introduction, before the graph (for example a profile).
+    `hero` is an HTML fragment that opens the page above the graph's own title (for example a personal profile);
+    with it the prelude follows the hero and the contents list only the graph. `css` is added after the page's own
+    styles; `page_title` and `description` set the browser title and the link preview, which default to `title`;
+    `image` is the absolute URL of the link preview image (1200x627 suits LinkedIn and X).
+    Every fragment may use the placeholders of `fill`."""
     info = overview(view)
+    counts = {}
+
+    def found(question_id):
+        if question_id not in counts:
+            q = next((q for q in QUESTIONS if q.id == question_id and not [p for p in q.params if p != 'group_by']), None)
+            counts[question_id] = None if q is None else len(
+                q.run(view, group_by=group_by) if 'group_by' in q.params else q.run(view))
+        return counts[question_id]
+    today = datetime.now(timezone.utc)
+    intro, outro, extra_products, prelude, hero = (fill(f, info, found, today)
+                                                   for f in (intro, outro, extra_products, prelude, hero))
     owner_label = {'owners': 'products' if group_by == 'product' else 'apps',
                    'touches': 'by ' + ('product' if group_by == 'product' else 'app')}
     sections = [product_cards(info, extra_products, hide_coverage)]
@@ -355,7 +407,7 @@ def render(view, title='Business Central knowledge graph', group_by='product', s
         ('features', totals['features']) if hide_coverage else
         ('features tested', '%d / %d' % (totals['featuresTested'], totals['features'])),
         ('test procedures', totals['testProcedures'])))
-    stamp = datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')
+    stamp = today.strftime('%Y-%m-%d %H:%M UTC')
     meta = 'Updated %s%s. Overlap is counted between %ss.' % (
         stamp, (' from ' + esc(source)) if source else '', group_by)
     if graph_url:
@@ -367,14 +419,17 @@ def render(view, title='Business Central knowledge graph', group_by='product', s
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>%s</title>
-<meta name="description" content="Business Central apps mapped from their AL source: install-together checks, shared standard objects and events, test coverage and API contracts.">
-<style>%s</style>
+<meta name="description" content="%s">
+<meta property="og:type" content="website">
+<meta property="og:title" content="%s">
+<meta property="og:description" content="%s">
+%s<style>%s%s</style>
 </head>
 <body>
 <main>
-<header class="hero">
+%s<header class="hero">
 <p class="eyebrow">Business Central knowledge graph</p>
-<h1>%s</h1>
+<%s>%s</%s>
 %s
 <p class="meta">%s</p>
 </header>
@@ -386,5 +441,14 @@ def render(view, title='Business Central knowledge graph', group_by='product', s
 </main>
 </body>
 </html>
-""" % (esc(title), CSS, esc(title), intro or DEFAULT_INTRO, meta, ''.join((titled_sections(prelude) if prelude else []) + nav),
-       prelude or '', cards, legend(any_found), '\n'.join(sections))
+""" % (esc(page_title or title), esc(description or DEFAULT_DESCRIPTION), esc(page_title or title),
+       esc(description or DEFAULT_DESCRIPTION),
+       ('<meta property="og:image" content="%s">\n<meta property="og:image:width" content="1200">\n'
+        '<meta property="og:image:height" content="627">\n<meta name="twitter:card" content="summary_large_image">\n'
+        % esc(image)) if image else '',
+       CSS, css or '',
+       (hero + '\n' + (prelude or '') + '\n') if hero else '',
+       'h2 class="title"' if hero else 'h1', esc(title), 'h2' if hero else 'h1',
+       intro or DEFAULT_INTRO, meta,
+       ''.join((titled_sections(prelude) if prelude and not hero else []) + nav),
+       '' if hero else (prelude or ''), cards, legend(any_found), '\n'.join(sections))
