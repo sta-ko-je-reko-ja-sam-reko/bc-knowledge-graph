@@ -93,6 +93,10 @@ def test_report_hero_opens_the_page_and_the_prelude_follows_it():
     assert 'href="#projects"' not in nav  # the contents list only the graph under a hero
     plain = render(view, title='App graph')
     assert '<h1>App graph</h1>' in plain and '<title>App graph</title>' in plain
+    assert 'og:image' not in plain
+    shared = render(view, image='https://example.com/preview.png')
+    assert '<meta property="og:image" content="https://example.com/preview.png">' in shared
+    assert 'summary_large_image' in shared
 
 
 def test_report_fragments_take_figures_from_the_graph():

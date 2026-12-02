@@ -330,14 +330,15 @@ def titled_sections(fragment):
 
 def render(view, title='Business Central knowledge graph', group_by='product', source=None, graph_url=None,
            intro=None, outro=None, extra_products=None, skip=(), hide_coverage=False, prelude=None, hero=None,
-           css=None, page_title=None, description=None):
+           css=None, page_title=None, description=None, image=None):
     """The whole page. `intro` is an HTML fragment shown under the title instead of the default lead; `outro` an
     HTML fragment shown as the last section (for example a call to action); `extra_products` HTML cards added after
     the product cards (for example a private product that is not in the graph); `skip` question ids to leave out; `hide_coverage` leaves test coverage off the product cards and totals; `prelude` HTML sections shown
     right after the introduction, before the graph (for example a profile).
     `hero` is an HTML fragment that opens the page above the graph's own title (for example a personal profile);
     with it the prelude follows the hero and the contents list only the graph. `css` is added after the page's own
-    styles; `page_title` and `description` set the browser title and the link preview, which default to `title`.
+    styles; `page_title` and `description` set the browser title and the link preview, which default to `title`;
+    `image` is the absolute URL of the link preview image (1200x627 suits LinkedIn and X).
     Every fragment may use the placeholders of `fill`."""
     info = overview(view)
     counts = {}
@@ -422,7 +423,7 @@ def render(view, title='Business Central knowledge graph', group_by='product', s
 <meta property="og:type" content="website">
 <meta property="og:title" content="%s">
 <meta property="og:description" content="%s">
-<style>%s%s</style>
+%s<style>%s%s</style>
 </head>
 <body>
 <main>
@@ -441,7 +442,11 @@ def render(view, title='Business Central knowledge graph', group_by='product', s
 </body>
 </html>
 """ % (esc(page_title or title), esc(description or DEFAULT_DESCRIPTION), esc(page_title or title),
-       esc(description or DEFAULT_DESCRIPTION), CSS, css or '',
+       esc(description or DEFAULT_DESCRIPTION),
+       ('<meta property="og:image" content="%s">\n<meta property="og:image:width" content="1200">\n'
+        '<meta property="og:image:height" content="627">\n<meta name="twitter:card" content="summary_large_image">\n'
+        % esc(image)) if image else '',
+       CSS, css or '',
        (hero + '\n' + (prelude or '') + '\n') if hero else '',
        'h2 class="title"' if hero else 'h1', esc(title), 'h2' if hero else 'h1',
        intro or DEFAULT_INTRO, meta,

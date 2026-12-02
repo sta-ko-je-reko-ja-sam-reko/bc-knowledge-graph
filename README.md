@@ -78,7 +78,7 @@ bckg report                                    # writes out/report.html
 bckg report --intro intro.html --outro outro.html   # your own introduction and closing section (HTML fragments)
 bckg report --extra-products cards.html          # hand-written product cards, e.g. for a private product
 bckg report --hero me.html --css me.css          # a fragment above the graph (e.g. a profile) and extra styles
-bckg report --page-title "..." --description "..."  # browser title and link preview
+bckg report --page-title "..." --description "..." --image https://.../preview.png  # browser title and link preview
 # Fragments may use {{total:objects}}, {{product:<name>:objects|tests|features}}, {{found:id_collisions}} and
 # {{today:year}}; they are filled from the graph when the page is written, so the figures stay current.
 ```

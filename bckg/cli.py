@@ -70,6 +70,7 @@ def main(argv=None):
     report.add_argument('--css', help='CSS file added after the page\'s own styles')
     report.add_argument('--page-title', help='browser title and link preview title (default: --title)')
     report.add_argument('--description', help='description for search engines and link previews')
+    report.add_argument('--image', help='absolute URL of the link preview image (1200x627)')
     mcp = commands.add_parser('mcp', help='serve the graph to Claude and other MCP clients')
     mcp.add_argument('--graph', default='out/graph.json')
     mcp.add_argument('--http', action='store_true', help='streamable HTTP on --host/--port instead of stdio')
@@ -120,7 +121,8 @@ def main(argv=None):
         out.write_text(render(View(Graph.load(Path(args.graph))), args.title, args.group_by, args.source, args.graph_url,
                               read(args.intro), read(args.outro), read(args.extra_products), args.skip,
                               args.hide_coverage, read(args.prelude), hero=read(args.hero), css=read(args.css),
-                              page_title=args.page_title, description=args.description), encoding='utf-8')
+                              page_title=args.page_title, description=args.description, image=args.image),
+                       encoding='utf-8')
         print('wrote', out)
     elif args.command == 'mcp':
         from .mcp_server import serve
