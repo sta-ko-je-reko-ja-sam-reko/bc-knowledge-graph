@@ -65,6 +65,11 @@ def main(argv=None):
                         help='leave test coverage off the product cards and totals (for a portfolio page)')
     report.add_argument('--extra-products', help='HTML product cards added after the generated ones, for example '
                         'for a private product that is not in the graph')
+    report.add_argument('--hero', help='HTML fragment that opens the page above the graph, for example a personal '
+                        'profile; the prelude then follows it')
+    report.add_argument('--css', help='CSS file added after the page\'s own styles')
+    report.add_argument('--page-title', help='browser title and link preview title (default: --title)')
+    report.add_argument('--description', help='description for search engines and link previews')
     mcp = commands.add_parser('mcp', help='serve the graph to Claude and other MCP clients')
     mcp.add_argument('--graph', default='out/graph.json')
     mcp.add_argument('--http', action='store_true', help='streamable HTTP on --host/--port instead of stdio')
@@ -110,13 +115,12 @@ def main(argv=None):
         from .report import render
         out = Path(args.out)
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(render(View(Graph.load(Path(args.graph))), args.title, args.group_by,
-                                    args.source, args.graph_url,
-                                    Path(args.intro).read_text(encoding='utf-8') if args.intro else None,
-                                    Path(args.outro).read_text(encoding='utf-8') if args.outro else None,
-                                    Path(args.extra_products).read_text(encoding='utf-8') if args.extra_products else None,
-                                    args.skip, args.hide_coverage,
-                                    Path(args.prelude).read_text(encoding='utf-8') if args.prelude else None), encoding='utf-8')
+        def read(path):
+            return Path(path).read_text(encoding='utf-8') if path else None
+        out.write_text(render(View(Graph.load(Path(args.graph))), args.title, args.group_by, args.source, args.graph_url,
+                              read(args.intro), read(args.outro), read(args.extra_products), args.skip,
+                              args.hide_coverage, read(args.prelude), hero=read(args.hero), css=read(args.css),
+                              page_title=args.page_title, description=args.description), encoding='utf-8')
         print('wrote', out)
     elif args.command == 'mcp':
         from .mcp_server import serve
